@@ -3,6 +3,7 @@ package dispatcher
 import (
 	"fmt"
 	"goprobe/internal/core"
+	"goprobe/internal/storage"
 	"sync"
 )
 
@@ -12,22 +13,20 @@ type WorkerNode struct {
 }
 
 type Dispatcher struct {
-	workers map[string]*WorkerNode
+	storage *storage.Database
 	mu      sync.RWMutex
 }
 
-func New() *Dispatcher {
+func New(db *storage.Database) *Dispatcher {
 	return &Dispatcher{
-		workers: make(map[string]*WorkerNode),
+		storage: db,
 	}
 }
 
 func (d *Dispatcher) RegisterWorker(address string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.workers[address] = &WorkerNode{
-		Address: address,
-	}
+	d.storage.RegisterWorker(address, 0)
 	fmt.Printf("Worker registered: %s\n", address)
 }
 
@@ -35,11 +34,17 @@ func (d *Dispatcher) GetAvailableWorkers() []string {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	
-	nodes := make([]string, 0, len(d.workers))
-	for addr := range d.workers {
-		nodes = append(nodes, addr)
+	nodes, err := d.storage.GetWorkers()
+	if err != nil {
+		fmt.Printf("Error getting workers: %v\n", err)
+		return []string{}
 	}
-	return nodes
+
+	result := make([]string, len(nodes))
+	for i, n := range nodes {
+		result[i] = n.Address
+	}
+	return result
 }
 
 // DispatchTask purely selects a worker for now (Round Robin can be added here)

@@ -5,16 +5,18 @@ import (
 	"fmt"
 	"goprobe/internal/core"
 	"goprobe/internal/dispatcher"
+	"goprobe/internal/storage"
 	"net/http"
 	"time"
 )
 
 type Server struct {
 	dispatcher *dispatcher.Dispatcher
+	storage    *storage.Database
 }
 
-func NewServer(d *dispatcher.Dispatcher) *Server {
-	return &Server{dispatcher: d}
+func NewServer(d *dispatcher.Dispatcher, db *storage.Database) *Server {
+	return &Server{dispatcher: d, storage: db}
 }
 
 func (s *Server) HandleTask(w http.ResponseWriter, r *http.Request) {
@@ -31,6 +33,12 @@ func (s *Server) HandleTask(w http.ResponseWriter, r *http.Request) {
 
 	task.ID = fmt.Sprintf("task-%d", time.Now().Unix())
 	task.Status = "Pending"
+
+	// Persist to DB
+	if err := s.storage.SaveTask(&task); err != nil {
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
 
 	if err := s.dispatcher.Dispatch(task); err != nil {
 		http.Error(w, fmt.Sprintf("Failed to dispatch: %v", err), http.StatusInternalServerError)
@@ -53,6 +61,10 @@ func (s *Server) HandleResult(w http.ResponseWriter, r *http.Request) {
 	
 	fmt.Printf("Received Result for Task %s from %s: RPS=%.2f P99=%s\n", 
 		result.TaskID, result.WorkerID, result.RPS, result.P99)
+
+	if err := s.storage.SaveResult(&result); err != nil {
+		fmt.Printf("Error saving result: %v\n", err)
+	}
 		
 	w.WriteHeader(http.StatusOK)
 }

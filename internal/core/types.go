@@ -4,7 +4,7 @@ import "time"
 
 // Task represents a load testing job submitted by a user
 type Task struct {
-	ID          string        `json:"id"`
+	ID          string        `json:"id" gorm:"primaryKey"`
 	URL         string        `json:"url"`
 	Method      string        `json:"method"`
 	Concurrency int           `json:"concurrency"`
@@ -14,7 +14,7 @@ type Task struct {
 
 // TaskResult represents the summary received from a worker
 type TaskResult struct {
-	TaskID   string  `json:"task_id"`
+	TaskID   string  `json:"task_id" gorm:"index"`
 	WorkerID string  `json:"worker_id"`
 	RPS      float64 `json:"rps"`
 	P99      string  `json:"p99"` // Duration string

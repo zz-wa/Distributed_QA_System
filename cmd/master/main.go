@@ -6,6 +6,7 @@ import (
 	"goprobe/internal/api"
 	"goprobe/internal/dispatcher"
 	"goprobe/internal/middleware"
+	"goprobe/internal/storage"
 	"log"
 	"net/http"
 )
@@ -14,8 +15,9 @@ func main() {
 	port := flag.Int("p", 8080, "Port to listen on")
 	flag.Parse()
 
-	dispatch := dispatcher.New()
-	server := api.NewServer(dispatch)
+	db := storage.New()
+	dispatch := dispatcher.New(db)
+	server := api.NewServer(dispatch, db)
 
 	http.HandleFunc("/api/v1/task", middleware.Auth(server.HandleTask))
 	http.HandleFunc("/api/v1/register", middleware.Auth(server.HandleRegister))
