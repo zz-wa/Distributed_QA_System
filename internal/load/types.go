@@ -1,7 +1,6 @@
 package load
 
 import (
-	"net/http"
 	"time"
 )
 

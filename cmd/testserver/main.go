@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"math/rand"
 	"net/http"
@@ -8,6 +9,9 @@ import (
 )
 
 func main() {
+	port := flag.Int("p", 8080, "Port to listen on")
+	flag.Parse()
+
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Simulate latency
 		ms := rand.Intn(100) + 10
@@ -16,6 +20,7 @@ func main() {
 		fmt.Fprintf(w, "Slept for %dms", ms)
 	})
 
-	fmt.Println("Test server listening on :8080")
-	http.ListenAndServe(":8080", nil)
+	addr := fmt.Sprintf(":%d", *port)
+	fmt.Printf("Test server listening on %s\n", addr)
+	http.ListenAndServe(addr, nil)
 }

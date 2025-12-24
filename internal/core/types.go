@@ -1,7 +1,5 @@
 package core
 
-import "time"
-
 // Task represents a load testing job submitted by a user
 type Task struct {
 	ID          string        `json:"id" gorm:"primaryKey"`

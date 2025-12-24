@@ -19,7 +19,13 @@ func main() {
 	dispatch := dispatcher.New(db)
 	server := api.NewServer(dispatch, db)
 
+	// Serve Web Dashboard (Static Files)
+	fs := http.FileServer(http.Dir("./web"))
+	http.Handle("/", fs)
+
+	// API Routes (Need to strip prefix if using mux, but with DefaultMux we can just use /api/v1/...)
 	http.HandleFunc("/api/v1/task", middleware.Auth(server.HandleTask))
+	http.HandleFunc("/api/v1/tasks", middleware.Auth(server.HandleListTasks)) // New Endpoint
 	http.HandleFunc("/api/v1/register", middleware.Auth(server.HandleRegister))
 	http.HandleFunc("/api/v1/result", middleware.Auth(server.HandleResult))
 

@@ -1,0 +1,17 @@
+# Binaries
+*_bin
+*.exe
+*.dll
+
+# Database
+*.db
+*.sqlite
+
+# Logs
+*.log
+
+# Vendor
+vendor/
+
+# OS
+.DS_Store

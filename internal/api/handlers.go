@@ -69,6 +69,38 @@ func (s *Server) HandleResult(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (s *Server) HandleListTasks(w http.ResponseWriter, r *http.Request) {
+	tasks, err := s.storage.GetTasks()
+	if err != nil {
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+
+	var views []core.TaskSummaryView
+	for _, t := range tasks {
+		view := core.TaskSummaryView{
+			ID:          t.ID,
+			URL:         t.URL,
+			Concurrency: t.Concurrency,
+			Status:      t.Status,
+		}
+		
+		// Try to find result
+		if res, err := s.storage.GetResult(t.ID); err == nil {
+			view.RPS = res.RPS
+			view.P99 = res.P99
+			if t.Status != "Completed" && res.RPS > 0 {
+				view.Status = "Completed" // Auto-correct status if result exists
+			}
+		}
+		
+		views = append(views, view)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(views)
+}
+
 func (s *Server) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	var req core.WorkerRegister
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

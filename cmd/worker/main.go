@@ -10,6 +10,7 @@ import (
 	"goprobe/internal/load"
 	"goprobe/internal/stats"
 	"log"
+	"net"
 	"net/http"
 	"time"
 )
@@ -24,17 +25,38 @@ func main() {
 	flag.IntVar(&port, "p", 9090, "Worker Port")
 	flag.Parse()
 
-	// 1. Register with Master
+	// 1. Try to find an available port starting from the requested one
+	listener, err := findAvailablePort(port)
+	if err != nil {
+		log.Fatalf("Failed to find available port: %v", err)
+	}
+	
+	// Update port to the one we actually bound to
+	port = listener.Addr().(*net.TCPAddr).Port
+	fmt.Printf("Worker Node listening on :%d...\n", port)
+
+	// 2. Register with Master (NOW we know the correct port)
 	go registerWorker()
 
-	// 2. Start Worker Server
+	// 3. Start Worker Server
 	http.HandleFunc("/task", handleTask)
 	
-	addr := fmt.Sprintf(":%d", port)
-	fmt.Printf("Worker Node listening on %s...\n", addr)
-	if err := http.ListenAndServe(addr, nil); err != nil {
+	if err := http.Serve(listener, nil); err != nil {
 		log.Fatalf("Worker failed: %v", err)
 	}
+}
+
+func findAvailablePort(startPort int) (net.Listener, error) {
+	for i := 0; i < 10; i++ { // Try up to 10 ports
+		currentPort := startPort + i
+		addr := fmt.Sprintf(":%d", currentPort)
+		listener, err := net.Listen("tcp", addr)
+		if err == nil {
+			return listener, nil
+		}
+		fmt.Printf("Port %d in use, trying next...\n", currentPort)
+	}
+	return nil, fmt.Errorf("no available ports found after 10 attempts")
 }
 
 func registerWorker() {
@@ -45,11 +67,11 @@ func registerWorker() {
 		}
 		data, _ := json.Marshal(req)
 		
-		req, _ := http.NewRequest("POST", masterURL+"/api/v1/register", bytes.NewBuffer(data))
-		req.Header.Set("Authorization", "Bearer secret-goprobe-token")
-		req.Header.Set("Content-Type", "application/json")
+		httpReq, _ := http.NewRequest("POST", masterURL+"/api/v1/register", bytes.NewBuffer(data))
+		httpReq.Header.Set("Authorization", "Bearer secret-goprobe-token")
+		httpReq.Header.Set("Content-Type", "application/json")
 
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := http.DefaultClient.Do(httpReq)
 		if err == nil && resp.StatusCode == 200 {
 			fmt.Println("Successfully registered with Master")
 			resp.Body.Close()
@@ -88,7 +110,9 @@ func executeTask(t core.Task) {
 	}
 
 	runner := load.NewRunner()
-	ctx := context.Background() // TODO: Handle cancellation
+	ctx, cancel := context.WithTimeout(context.Background(), duration)
+	defer cancel()
+	
 	results := runner.Run(ctx, loadTask)
 
 	// Collect local stats
@@ -112,8 +136,8 @@ func executeTask(t core.Task) {
 	}
 	
 	data, _ := json.Marshal(result)
-	req, _ := http.NewRequest("POST", masterURL+"/api/v1/result", bytes.NewBuffer(data))
-	req.Header.Set("Authorization", "Bearer secret-goprobe-token")
-	req.Header.Set("Content-Type", "application/json")
-	http.DefaultClient.Do(req)
+	httpReq, _ := http.NewRequest("POST", masterURL+"/api/v1/result", bytes.NewBuffer(data))
+	httpReq.Header.Set("Authorization", "Bearer secret-goprobe-token")
+	httpReq.Header.Set("Content-Type", "application/json")
+	http.DefaultClient.Do(httpReq)
 }

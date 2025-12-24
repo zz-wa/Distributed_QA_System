@@ -56,3 +56,15 @@ func (d *Database) GetWorkers() ([]WorkerNode, error) {
 	err := d.db.Find(&workers).Error
 	return workers, err
 }
+
+func (d *Database) GetTasks() ([]core.Task, error) {
+	var tasks []core.Task
+	err := d.db.Order("id desc").Limit(50).Find(&tasks).Error
+	return tasks, err
+}
+
+func (d *Database) GetResult(taskID string) (*core.TaskResult, error) {
+	var result core.TaskResult
+	err := d.db.First(&result, "task_id = ?", taskID).Error
+	return &result, err
+}

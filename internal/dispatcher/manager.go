@@ -1,9 +1,12 @@
 package dispatcher
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"goprobe/internal/core"
 	"goprobe/internal/storage"
+	"net/http"
 	"sync"
 )
 
@@ -47,14 +50,37 @@ func (d *Dispatcher) GetAvailableWorkers() []string {
 	return result
 }
 
-// DispatchTask purely selects a worker for now (Round Robin can be added here)
+// DispatchTask currently selects the first available worker (Simple Scheduler)
 func (d *Dispatcher) Dispatch(task core.Task) error {
 	workers := d.GetAvailableWorkers()
 	if len(workers) == 0 {
 		return fmt.Errorf("no workers available")
 	}
-	// TODO: Send task to worker via HTTP/RPC
-	// For MVP, we just log it
-	fmt.Printf("Dispatching task %s to %v workers\n", task.ID, len(workers))
+
+	// Simple Strategy: Pick the first one (Round Robin can be added later)
+	workerAddr := workers[0]
+	fmt.Printf("Dispatching task %s to worker %s\n", task.ID, workerAddr)
+
+	data, err := json.Marshal(task)
+	if err != nil {
+		return fmt.Errorf("failed to marshal task: %v", err)
+	}
+
+	resp, err := http.Post(workerAddr+"/task", "application/json", bytes.NewBuffer(data))
+	if err != nil {
+		return fmt.Errorf("failed to send task to worker %s: %v", workerAddr, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("worker %s returned status %d", workerAddr, resp.StatusCode)
+	}
+
+	// Update Task Status
+	task.Status = "Running"
+	if err := d.storage.SaveTask(&task); err != nil {
+		fmt.Printf("Warning: Failed to update task status: %v\n", err)
+	}
+
 	return nil
 }

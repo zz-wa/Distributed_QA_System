@@ -1,55 +1,70 @@
-# GoProbe Platform
+# GoProbe - Distributed QA System
 
-GoProbe is a distributed high-concurrency load testing platform.
-It features a Master-Worker architecture, REST API for job management, and SQLite persistence.
+GoProbe is a modern, distributed high-concurrency load testing platform designed for stability and ease of use. It features a robust Master-Worker architecture, a beautiful "Soft Dream" aesthetic Web Dashboard, and comprehensive metrics reporting.
 
-## Architecture
+![Dashboard](web/bg.png)
 
-- **Master Node**: 
-  - Exposes REST API (`/api/v1/task`)
-  - Dispatches tasks to workers
-  - Persists data to SQLite (`goprobe.db`)
-- **Worker Node**:
-  - Registers with Master
-  - Executes load tests (goroutines)
-  - Reports metrics (RPS, P99) back to Master
+## 🚀 Features
 
-## Prerequisites
+- **Distributed Architecture**: Master-Worker design allows for horizontal scaling to generate massive load.
+- **Modern Web Dashboard**: A newly redesigned "Soft Dream" aesthetic interface for managing tasks and viewing results.
+- **Real-time Monitoring**: Track Request Per Second (RPS) and P99 Latency in real-time.
+- **Resilient Worker Nodes**: Workers support dynamic port binding and automatic registration/reconnection.
+- **RESTful API**: Full API support for automated integration.
+- **Persistence**: SQLite integration for storing tasks, worker status, and test results.
 
-- Go 1.20+
-- GCC (for SQLite CGO)
+## 🛠️ Tech Stack
 
-## Installation
+- **Language**: Go (Golang)
+- **Database**: SQLite (GORM)
+- **Frontend**: HTML5, Vanilla JS, CSS3 (Glassmorphism & Soft Dream Design)
+- **Communication**: HTTP/REST
+
+## 📦 Installation
+
+Prerequisites: Go 1.20+, GCC.
 
 ```bash
+# Clone the repository
+git clone https://github.com/zz-wa/Distributed_QA_System.git
+cd Distributed_QA_System
+
 # Install dependencies
 go mod tidy
 ```
 
-## Usage
+## ⚡ Quick Start
 
-### 1. Start Master
+### 1. Start the Master Node
+The Master node hosts the API and the Web Dashboard.
 ```bash
-go run cmd/master/main.go -p 8080
+go build -o master_bin cmd/master/main.go
+./master_bin -p 8082
+```
+Access the Dashboard at: [http://localhost:8082](http://localhost:8082)
+
+### 2. Start Worker Node(s)
+Workers generate the actual load. You can start multiple workers.
+```bash
+go build -o worker_bin cmd/worker/main.go
+./worker_bin -master http://localhost:8082
+```
+*Note: Workers will automatically find an available port to listen on.*
+
+### 3. Start Test Server (Optional)
+A built-in test server to act as a target.
+```bash
+go build -o testserver_bin cmd/testserver/main.go
+./testserver_bin -p 8080
 ```
 
-### 2. Start Worker(s)
-```bash
-go run cmd/worker/main.go -p 9090 -master http://localhost:8080
-```
+## 📝 Usage
 
-### 3. Submit Task
-```bash
-curl -X POST http://localhost:8080/api/v1/task \
-  -H "Authorization: Bearer secret-goprobe-token" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "http://example.com",
-    "method": "GET",
-    "concurrency": 10,
-    "duration": "10s"
-  }'
-```
+1. Open the Dashboard at `http://localhost:8082`.
+2. Configure your test parameters (Target URL, Concurrency, Duration).
+3. Click **"Start Stress Test ✨"**.
+4. Watch the status change from `Pending` -> `Running` -> `Completed` and view the results.
 
-### 4. Check Results
-Results are printed to Master console and saved to `goprobe.db`.
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
