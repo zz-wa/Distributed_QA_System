@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"goprobe/internal/api"
 	"goprobe/internal/dispatcher"
+	"goprobe/internal/middleware"
 	"log"
 	"net/http"
 )
@@ -16,9 +17,9 @@ func main() {
 	dispatch := dispatcher.New()
 	server := api.NewServer(dispatch)
 
-	http.HandleFunc("/api/v1/task", server.HandleTask)
-	http.HandleFunc("/api/v1/register", server.HandleRegister)
-	http.HandleFunc("/api/v1/result", server.HandleResult)
+	http.HandleFunc("/api/v1/task", middleware.Auth(server.HandleTask))
+	http.HandleFunc("/api/v1/register", middleware.Auth(server.HandleRegister))
+	http.HandleFunc("/api/v1/result", middleware.Auth(server.HandleResult))
 
 	addr := fmt.Sprintf(":%d", *port)
 	fmt.Printf("Master Node starting on %s...\n", addr)

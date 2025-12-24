@@ -45,7 +45,11 @@ func registerWorker() {
 		}
 		data, _ := json.Marshal(req)
 		
-		resp, err := http.Post(masterURL+"/api/v1/register", "application/json", bytes.NewBuffer(data))
+		req, _ := http.NewRequest("POST", masterURL+"/api/v1/register", bytes.NewBuffer(data))
+		req.Header.Set("Authorization", "Bearer secret-goprobe-token")
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := http.DefaultClient.Do(req)
 		if err == nil && resp.StatusCode == 200 {
 			fmt.Println("Successfully registered with Master")
 			resp.Body.Close()
@@ -108,5 +112,8 @@ func executeTask(t core.Task) {
 	}
 	
 	data, _ := json.Marshal(result)
-	http.Post(masterURL+"/api/v1/result", "application/json", bytes.NewBuffer(data))
+	req, _ := http.NewRequest("POST", masterURL+"/api/v1/result", bytes.NewBuffer(data))
+	req.Header.Set("Authorization", "Bearer secret-goprobe-token")
+	req.Header.Set("Content-Type", "application/json")
+	http.DefaultClient.Do(req)
 }
