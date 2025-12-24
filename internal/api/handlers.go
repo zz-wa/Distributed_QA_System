@@ -44,6 +44,19 @@ func (s *Server) HandleTask(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) HandleResult(w http.ResponseWriter, r *http.Request) {
+	var result core.TaskResult
+	if err := json.NewDecoder(r.Body).Decode(&result); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+	
+	fmt.Printf("Received Result for Task %s from %s: RPS=%.2f P99=%s\n", 
+		result.TaskID, result.WorkerID, result.RPS, result.P99)
+		
+	w.WriteHeader(http.StatusOK)
+}
+
 func (s *Server) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	var req core.WorkerRegister
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

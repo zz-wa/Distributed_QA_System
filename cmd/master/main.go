@@ -18,6 +18,7 @@ func main() {
 
 	http.HandleFunc("/api/v1/task", server.HandleTask)
 	http.HandleFunc("/api/v1/register", server.HandleRegister)
+	http.HandleFunc("/api/v1/result", server.HandleResult)
 
 	addr := fmt.Sprintf(":%d", *port)
 	fmt.Printf("Master Node starting on %s...\n", addr)

@@ -12,6 +12,16 @@ type Task struct {
 	Status      string        `json:"status"`   // Pending, Running, Completed
 }
 
+// TaskResult represents the summary received from a worker
+type TaskResult struct {
+	TaskID   string  `json:"task_id"`
+	WorkerID string  `json:"worker_id"`
+	RPS      float64 `json:"rps"`
+	P99      string  `json:"p99"` // Duration string
+	Success  int64   `json:"success"`
+	Failures int64   `json:"failures"`
+}
+
 // WorkerRegister represents a worker node registering with the master
 type WorkerRegister struct {
 	Address string `json:"address"` // IP:Port

@@ -96,4 +96,17 @@ func executeTask(t core.Task) {
 	summary := collector.Calculate(duration)
 	// For now, just print summary to Worker stdout
 	fmt.Printf("Task %s Completed. RPS: %.2f, P99: %v\n", t.ID, summary.RPS, summary.P99)
+
+	// Send result back to Master
+	result := core.TaskResult{
+		TaskID:   t.ID,
+		WorkerID: fmt.Sprintf("http://localhost:%d", port),
+		RPS:      summary.RPS,
+		P99:      summary.P99.String(),
+		Success:  summary.Success,
+		Failures: summary.Failures,
+	}
+	
+	data, _ := json.Marshal(result)
+	http.Post(masterURL+"/api/v1/result", "application/json", bytes.NewBuffer(data))
 }
